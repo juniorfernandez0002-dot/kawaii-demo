@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@import "tailwindcss";
+
+/* index.css */
+
+/* Bloqueo total de desborde horizontal */
+html, body {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  overflow-x: hidden !important;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  /* Evita el scroll horizontal elástico en iOS/Mac */
+  overscroll-behavior-x: none;
+}
+
+#root {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  overflow-x: hidden !important;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Evita que elementos rotados o con sombras empujen el ancho total */
+* {
+  box-sizing: border-box;
+}
+
+/* Forzar que nada con posición absoluta o fija sea más ancho que la pantalla */
+.fixed, .absolute {
+  max-width: 100vw !important;
+}
+
+/* 3. SCROLLBAR ESTILO "CANDY RAINBOW" 🍭 */
+/* Personaliza la barra lateral vertical */
+::-webkit-scrollbar {
+  width: 14px;
+}
+
+/* El fondo de la barra (el carril) */
+::-webkit-scrollbar-track {
+  background: #000;
+  /* Patrón de "chispitas" de azúcar */
+  background-image: radial-gradient(#555 1px, transparent 0);
+  background-size: 10px 10px;
+  border-left: 1px solid #222;
+}
+
+/* La barra que se mueve (el caramelo) */
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    to bottom,
+    #ff00ea, /* Rosa Kawaii */
+    #00e5ff, /* Cyan */
+    #72ff00, /* Lima */
+    #ffea00, /* Amarillo */
+    #ff5f00  /* Naranja Audition */
+  );
+  border: 3px solid #000; /* Borde grueso para que parezca sticker */
+  border-radius: 10px;
+  box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.4);
+}
+
+/* Efecto al pasar el mouse por el scroll */
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(to bottom, #fff, #ff00ea, #00e5ff);
+  cursor: pointer;
+}
+
+/* 4. CURSOR PERSONALIZADO (Asegurando que no estorbe) */
+* {
+  cursor: none !important;
+}
+
+/* 5. FIX PARA ELEMENTOS QUE DESBORDAN (Opcional pero recomendado) */
+.framer-motion-container {
+  overflow: hidden !important;
+}
