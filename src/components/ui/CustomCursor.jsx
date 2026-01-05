@@ -1,12 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useSpring } from 'framer-motion';
-import cursorGold from '../../assets/images/cursor-gold.png';
 
 const CustomCursor = () => {
-  const isEnabled = useRef(false);
+  // Usamos un estado para forzar el re-render solo cuando confirmamos que es PC
+  const [isVisible, setIsVisible] = useState(false);
   const rafId = useRef(null);
 
-  // Springs optimizados (más suaves, menos CPU)
+  // Springs optimizados
   const cursorX = useSpring(-100, {
     stiffness: 500,
     damping: 35,
@@ -20,21 +20,24 @@ const CustomCursor = () => {
   });
 
   useEffect(() => {
-    // Detectar móvil correctamente (sin renders)
-    const isMobile =
-      window.matchMedia('(pointer: coarse)').matches ||
-      window.innerWidth < 768;
+    // Detectar si es móvil o tablet (dispositivos táctiles)
+    const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+    const isSmallScreen = window.innerWidth < 768;
 
-    if (isMobile) return;
+    if (isTouchDevice || isSmallScreen) {
+      setIsVisible(false);
+      return;
+    }
 
-    isEnabled.current = true;
+    setIsVisible(true);
 
     const moveCursor = (e) => {
       if (rafId.current) return;
 
       rafId.current = requestAnimationFrame(() => {
-        cursorX.set(e.clientX - 16);
-        cursorY.set(e.clientY - 16);
+        // Centramos el cursor (asumiendo que la imagen mide aprox 40px -> -20)
+        cursorX.set(e.clientX - 20);
+        cursorY.set(e.clientY - 20);
         rafId.current = null;
       });
     };
@@ -47,11 +50,12 @@ const CustomCursor = () => {
     };
   }, [cursorX, cursorY]);
 
-  if (!isEnabled.current) return null;
+  // Si es móvil, no renderizamos nada para ahorrar recursos
+  if (!isVisible) return null;
 
   return (
     <>
-      {/* Ocultar cursor nativo SOLO en PC */}
+      {/* Ocultar cursor nativo SOLO en pantallas grandes */}
       <style>
         {`
           @media (min-width: 769px) {
@@ -67,18 +71,20 @@ const CustomCursor = () => {
         style={{
           x: cursorX,
           y: cursorY,
-          zIndex: 2147483647,
-          transform: 'translate3d(0,0,0)',
+          zIndex: 9999999, // Un valor alto pero estándar
           willChange: 'transform'
         }}
       >
         <img
-          src={cursorGold}
+          /* IMPORTANTE: Ya no usamos la variable 'cursorGold'.
+             Al estar en public/cursor-gold.png, la ruta es simplemente "/cursor-gold.png"
+          */
+          src="/cursor-gold.png"
           alt="custom cursor"
           className="w-10 h-auto select-none"
           draggable={false}
           style={{
-            imageRendering: 'auto'
+            imageRendering: 'pixelated' // Para que el estilo Neobrutalista/Gold se vea nítido
           }}
         />
       </motion.div>
