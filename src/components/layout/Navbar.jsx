@@ -1,160 +1,160 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ShoppingCart, Volume2, VolumeX, SkipForward, SkipBack } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { ShoppingCart, Volume2, VolumeX, SkipForward, SkipBack, Menu, X, Star } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import YouTube from 'react-youtube';
 
 const Navbar = ({ onOpenCart, isDucking }) => {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [hasInteracted, setHasInteracted] = useState(false);
-  
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const playlist = ["EUPBImVoRgI", "M9XbJxKSTlk", "nwWm3om-gSw"];
   const [currentTrack, setCurrentTrack] = useState(0);
-  
   const playerRef = useRef(null);
 
-  // --- LÓGICA DE CONTROL DE VOLUMEN (DUCKING) ---
+  useEffect(() => {
+    const handleResize = () => { if (window.innerWidth >= 1024) setIsMenuOpen(false); };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   useEffect(() => {
     if (playerRef.current) {
-      if (isDucking) {
-        // Silencio total para que el "Arigato" sea el protagonista
-        playerRef.current.mute();
-      } else {
-        // Si el usuario tenía la música encendida, la restauramos
-        if (isPlaying) {
-          playerRef.current.unMute();
-          playerRef.current.setVolume(40);
-        } else {
-          playerRef.current.mute();
-        }
+      if (isDucking) playerRef.current.mute();
+      else if (isPlaying) {
+        playerRef.current.unMute();
+        playerRef.current.setVolume(35);
       }
     }
   }, [isDucking, isPlaying]);
 
   const onReady = (event) => {
     playerRef.current = event.target;
-    event.target.mute();
-    event.target.playVideo();
-
     const enableAudio = () => {
-      if (playerRef.current && !hasInteracted) {
+      if (playerRef.current) {
         playerRef.current.unMute();
-        playerRef.current.setVolume(40);
+        playerRef.current.setVolume(35);
         playerRef.current.playVideo();
         setIsPlaying(true);
-        setHasInteracted(true);
       }
-      window.removeEventListener('click', enableAudio);
+      ["click", "touchstart"].forEach(ev => window.removeEventListener(ev, enableAudio));
     };
-    window.addEventListener('click', enableAudio);
-  };
-
-  const nextTrack = (e) => {
-    if(e) e.stopPropagation();
-    setCurrentTrack((prev) => (prev + 1) % playlist.length);
-    setIsPlaying(true);
-  };
-
-  const prevTrack = (e) => {
-    if(e) e.stopPropagation();
-    setCurrentTrack((prev) => (prev - 1 + playlist.length) % playlist.length);
-    setIsPlaying(true);
-  };
-
-  const toggleMusic = (e) => {
-    e.stopPropagation();
-    if (isPlaying) {
-      playerRef.current?.pauseVideo();
-    } else {
-      playerRef.current?.playVideo();
-      playerRef.current?.unMute();
-      playerRef.current?.setVolume(40);
-    }
-    setIsPlaying(!isPlaying);
+    ["click", "touchstart"].forEach(ev => window.addEventListener(ev, enableAudio));
   };
 
   return (
-    <nav className="w-full bg-[#FF5F00] border-b-4 border-black p-0 sticky top-0 z-50 shadow-[0_5px_0_0_rgba(0,0,0,1)]">
+    <nav className="w-full bg-[#FF5F00] border-b-[3px] md:border-b-4 border-black sticky top-0 z-[100] shadow-[0_4px_0_0_#000]">
       
-      {/* REPRODUCTOR OCULTO */}
-      <div className="fixed top-0 left-0 w-0 h-0 overflow-hidden pointer-events-none opacity-0 select-none z-[-1]">
-        <YouTube
-          videoId={playlist[currentTrack]}
-          opts={{
-            playerVars: {
-              autoplay: 1,
-              controls: 0,
-              disablekb: 1,
-              modestbranding: 1,
-            },
-          }}
-          onReady={onReady}
-          onStateChange={(e) => {
-            if (e.data === 1 && !isDucking) setIsPlaying(true);
-            if (e.data === 0) nextTrack(); 
-          }}
-        />
-      </div>
-
-      {/* Ticker animado superior */}
-      <div className="bg-black text-white text-[10px] py-1 overflow-hidden whitespace-nowrap border-b border-white/20">
+      {/* 1. TICKER ANIMADO (RESTAURADO Y OPTIMIZADO) */}
+      <div className="bg-black text-white py-1.5 overflow-hidden border-b border-white/20">
         <motion.div 
-          animate={{ x: [1000, -1000] }}
-          transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-          className="flex gap-20 font-black uppercase"
+          className="flex whitespace-nowrap"
+          animate={{ x: ["0%", "-50%"] }}
+          transition={{ ease: "linear", duration: 20, repeat: Infinity }}
         >
-          <span>🌈 NYAN CAT MODE ACTIVE 🌈</span>
-          <span>🔥 MEGA SALE 50% OFF - 타임세일!! 🔥</span>
-          <span>✨ BIENVENIDO A LA TIENDA MÁS RUIDOSA ✨</span>
+          {[...Array(8)].map((_, i) => (
+            <span key={i} className="flex items-center gap-4 mx-4 text-[10px] md:text-xs font-black uppercase italic tracking-widest">
+              <Star size={10} className="fill-yellow-400 text-yellow-400" />
+              🌈 NYAN MODE ACTIVE 🌈 🔥 50% OFF 🔥 ✨ WELCOME TO KAWAII ✨
+            </span>
+          ))}
         </motion.div>
       </div>
 
-      <div className="max-w-7xl mx-auto flex items-center justify-between px-4 py-2">
-        {/* Logo */}
-        <div className="flex items-center gap-3">
-          <div className="bg-white border-4 border-black px-2 py-1 rotate-[-2deg] shadow-[4px_4px_0_0_rgba(0,0,0,1)]">
-            <h1 className="text-black font-black text-xl italic leading-none">KAWAII.SHOP</h1>
+      {/* REPRODUCTOR OCULTO */}
+      <div className="absolute w-0 h-0 opacity-0 pointer-events-none">
+        <YouTube
+          videoId={playlist[currentTrack]}
+          opts={{ playerVars: { autoplay: 1, controls: 0, modestbranding: 1 } }}
+          onReady={onReady}
+          onStateChange={(e) => e.data === 0 && setCurrentTrack(p => (p + 1) % playlist.length)}
+        />
+      </div>
+
+      <div className="max-w-7xl mx-auto flex items-center justify-between px-3 md:px-6 py-2 md:py-3">
+        
+        {/* IZQUIERDA: LOGO */}
+        <div className="flex items-center gap-2 md:gap-4">
+          <div className="bg-white border-[2px] md:border-[3px] border-black px-2 md:px-4 py-1 rotate-[-2deg] shadow-[3px_3px_0_0_#000] md:shadow-[4px_4px_0_0_#000]">
+            <h1 className="text-black font-[1000] text-base md:text-2xl italic leading-none">KAWAII.SHOP</h1>
+          </div>
+          
+          <div className="hidden lg:flex items-center gap-2">
+            {['HOME', 'SHOP', 'BEST'].map((item) => (
+              <button key={item} className="bg-white border-2 border-black px-4 py-1 font-black text-xs hover:-translate-y-1 transition-transform shadow-[2px_2px_0_0_#000]">
+                {item}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Menú Central */}
-        <div className="hidden md:flex gap-1">
-          {['HOME', 'SHOP', 'BEST', 'SALE'].map((item) => (
-            <button key={item} className="bg-white border-2 border-black px-3 py-1 font-black text-black hover:bg-black hover:text-[#FF5F00] transition-all transform hover:-translate-y-1 shadow-[2px_2px_0_0_rgba(0,0,0,1)] text-[10px]">
-              {item}
-            </button>
-          ))}
-        </div>
-
-        {/* Controles */}
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1">
-            <button onClick={prevTrack} className="bg-black text-white border-2 border-black p-1 hover:bg-white hover:text-black transition-colors">
-              <SkipBack size={12} />
+        {/* DERECHA: CONTROLES */}
+        <div className="flex items-center gap-2 md:gap-6">
+          
+          {/* REPRODUCTOR DINÁMICO (Compacto en móvil) */}
+          <div className="flex items-center bg-black/10 rounded-full md:rounded-lg p-1 gap-1">
+            <button onClick={() => setCurrentTrack(p => (p - 1 + playlist.length) % playlist.length)} className="p-1 hover:scale-110">
+              <SkipBack size={14} className="md:w-4 md:h-4 text-black" />
             </button>
 
             <button 
-              onClick={toggleMusic}
-              className={`flex items-center gap-2 px-3 py-1 border-2 border-black font-black text-[10px] shadow-[3px_3px_0_0_#000] transition-all transform active:translate-x-1 active:translate-y-1 active:shadow-none ${
-                isPlaying ? 'bg-yellow-400 animate-pulse' : 'bg-red-500 text-white'
+              onClick={() => setIsPlaying(!isPlaying)}
+              className={`flex items-center gap-2 px-2 md:px-4 py-1 border-[2px] border-black font-black text-[9px] md:text-[10px] shadow-[2px_2px_0_0_#000] transition-all ${
+                isPlaying ? 'bg-yellow-400' : 'bg-red-500 text-white'
               }`}
             >
               {isPlaying ? <Volume2 size={14} /> : <VolumeX size={14} />}
-              <span className="hidden sm:inline">{isPlaying ? 'NYAN ON!' : 'MUTED'}</span>
+              <span className="hidden sm:inline">{isPlaying ? 'ON' : 'OFF'}</span>
             </button>
 
-            <button onClick={nextTrack} className="bg-black text-white border-2 border-black p-1 hover:bg-white hover:text-black transition-colors">
-              <SkipForward size={12} />
+            <button onClick={() => setCurrentTrack(p => (p + 1) % playlist.length)} className="p-1 hover:scale-110">
+              <SkipForward size={14} className="md:w-4 md:h-4 text-black" />
             </button>
           </div>
 
-          <div onClick={onOpenCart} className="relative bg-black p-2 border-2 border-white shadow-[3px_3px_0_0_#000] cursor-pointer">
-            <ShoppingCart size={18} className="text-white" />
-            <span className="absolute -top-2 -right-2 bg-yellow-400 text-black text-[9px] font-black px-1.5 border-2 border-black animate-bounce">
-              9+
-            </span>
+          {/* ICONOS ACCIÓN */}
+          <div className="flex items-center gap-2 md:gap-4">
+            <button 
+              onClick={onOpenCart} 
+              className="relative bg-black p-2 md:p-3 border-2 border-white shadow-[3px_3px_0_0_#000] active:translate-y-1 transition-all"
+            >
+              <ShoppingCart size={18} className="text-white md:w-5 md:h-5" />
+              <span className="absolute -top-2 -right-2 bg-yellow-400 text-black text-[9px] font-black px-1.5 border-2 border-black rounded-sm">
+                9
+              </span>
+            </button>
+
+            <button 
+              onClick={() => setIsMenuOpen(!isMenuOpen)} 
+              className="lg:hidden p-2 bg-white border-2 border-black shadow-[2px_2px_0_0_#000] active:scale-90 transition-all"
+            >
+              {isMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
           </div>
         </div>
       </div>
+
+      {/* MENÚ MÓVIL FULLSCREEN */}
+      <AnimatePresence>
+        {isMenuOpen && (
+          <motion.div 
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="fixed inset-0 top-[90px] bg-[#FF5F00] z-[90] lg:hidden flex flex-col p-8 gap-4 border-t-4 border-black"
+          >
+            {['HOME', 'SHOP', 'BEST SELLERS', 'SALE'].map((item, i) => (
+              <motion.button 
+                key={item}
+                initial={{ x: -20, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                transition={{ delay: i * 0.1 }}
+                className="text-black font-[1000] text-3xl text-left uppercase italic border-b-2 border-black/10 pb-2"
+              >
+                {item}
+              </motion.button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </nav>
   );
 };

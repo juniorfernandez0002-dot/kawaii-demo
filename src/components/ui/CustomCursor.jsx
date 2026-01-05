@@ -1,55 +1,84 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { motion, useSpring } from 'framer-motion';
-import nyanCursor from '../../assets/images/nyancatcursor.png';
+import cursorGold from '../../assets/images/cursor-gold.png';
 
 const CustomCursor = () => {
-  const [hasMoved, setHasMoved] = useState(false);
+  const isEnabled = useRef(false);
+  const rafId = useRef(null);
 
-  // Configuración de movimiento ultra-rápida para que no tenga lag
-  const springConfig = { damping: 35, stiffness: 600, mass: 0.5 };
-  const cursorX = useSpring(-100, springConfig);
-  const cursorY = useSpring(-100, springConfig);
+  // Springs optimizados (más suaves, menos CPU)
+  const cursorX = useSpring(-100, {
+    stiffness: 500,
+    damping: 35,
+    mass: 0.4
+  });
+
+  const cursorY = useSpring(-100, {
+    stiffness: 500,
+    damping: 35,
+    mass: 0.4
+  });
 
   useEffect(() => {
-    const handleMouseMove = (e) => {
-      if (!hasMoved) setHasMoved(true);
-      
-      // Ajuste exacto: La cabeza del gato es el punto de impacto del clic
-      cursorX.set(e.clientX - 10);
-      cursorY.set(e.clientY - 12);
+    // Detectar móvil correctamente (sin renders)
+    const isMobile =
+      window.matchMedia('(pointer: coarse)').matches ||
+      window.innerWidth < 768;
+
+    if (isMobile) return;
+
+    isEnabled.current = true;
+
+    const moveCursor = (e) => {
+      if (rafId.current) return;
+
+      rafId.current = requestAnimationFrame(() => {
+        cursorX.set(e.clientX - 16);
+        cursorY.set(e.clientY - 16);
+        rafId.current = null;
+      });
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, [cursorX, cursorY, hasMoved]);
+    window.addEventListener('mousemove', moveCursor, { passive: true });
 
-  // Evita el destello inicial en la esquina 0,0
-  if (!hasMoved) return (
-    <style>{`* { cursor: none !important; } a, button { cursor: none !important; }`}</style>
-  );
+    return () => {
+      window.removeEventListener('mousemove', moveCursor);
+      if (rafId.current) cancelAnimationFrame(rafId.current);
+    };
+  }, [cursorX, cursorY]);
+
+  if (!isEnabled.current) return null;
 
   return (
     <>
+      {/* Ocultar cursor nativo SOLO en PC */}
       <style>
         {`
-          /* Ocultar cursor nativo en toda la pantalla y elementos */
-          * { cursor: none !important; }
-          a, button, input, select, [role="button"] { cursor: none !important; }
+          @media (min-width: 769px) {
+            * {
+              cursor: none !important;
+            }
+          }
         `}
       </style>
 
-      {/* Contenedor del Gato Único - Sin arcoíris ni sombras extra */}
       <motion.div
-        className="fixed top-0 left-0 z-[999999] pointer-events-none"
-        style={{ x: cursorX, y: cursorY }}
+        className="fixed top-0 left-0 pointer-events-none"
+        style={{
+          x: cursorX,
+          y: cursorY,
+          zIndex: 2147483647,
+          transform: 'translate3d(0,0,0)',
+          willChange: 'transform'
+        }}
       >
-        <img 
-          src={nyanCursor} 
-          alt="Nyan Cursor" 
-          className="w-14 h-auto drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)]"
-          style={{ 
-            display: 'block',
-            imageRendering: 'pixelated' // Mantiene la nitidez si es pixel art
+        <img
+          src={cursorGold}
+          alt="custom cursor"
+          className="w-10 h-auto select-none"
+          draggable={false}
+          style={{
+            imageRendering: 'auto'
           }}
         />
       </motion.div>
