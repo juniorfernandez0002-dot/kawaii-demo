@@ -3,6 +3,7 @@ import { motion, useSpring } from 'framer-motion';
 
 const CustomCursor = () => {
   const [isVisible, setIsVisible] = useState(false);
+  const [imageError, setImageError] = useState(false);
   const rafId = useRef(null);
 
   const cursorX = useSpring(-100, { stiffness: 500, damping: 35, mass: 0.4 });
@@ -30,7 +31,12 @@ const CustomCursor = () => {
     };
   }, [cursorX, cursorY]);
 
-  if (!isVisible) return null;
+  // Si hubo error de imagen o es móvil, restauramos cursor normal
+  if (!isVisible || imageError) {
+    return (
+      <style>{`* { cursor: auto !important; }`}</style>
+    );
+  }
 
   return (
     <>
@@ -38,8 +44,9 @@ const CustomCursor = () => {
         {`
           @media (min-width: 769px) {
             * { cursor: none !important; }
-            /* Esto asegura que los botones tampoco muestren el cursor nativo */
-            button, a, select, input { cursor: none !important; }
+            button, a, select, input, [role="button"] { 
+              cursor: none !important; 
+            }
           }
         `}
       </style>
@@ -50,17 +57,27 @@ const CustomCursor = () => {
           x: cursorX,
           y: cursorY,
           zIndex: 9999999,
-          width: '40px',   // Ajusta al tamaño de tu imagen
-          height: '40px',
-          marginLeft: '-20px', // Centra el cursor exactamente en la punta del mouse
-          marginTop: '-20px',
-          backgroundImage: "url('/cursor-gold.png')", // Ruta directa a public
+          width: '32px',
+          height: '32px',
+          marginLeft: '-16px',
+          marginTop: '-16px',
+          backgroundImage: "url('/cursor-gold.png')",
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
           imageRendering: 'pixelated',
           willChange: 'transform'
         }}
-      />
+      >
+        {/* Invisible img para detectar si la ruta realmente existe */}
+        <img 
+          src="/cursor-gold.png" 
+          className="hidden" 
+          onError={() => {
+            console.error("Cursor image not found in /public/cursor-gold.png");
+            setImageError(true);
+          }} 
+        />
+      </motion.div>
     </>
   );
 };
