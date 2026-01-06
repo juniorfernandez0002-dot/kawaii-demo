@@ -1,41 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, useSpring } from 'framer-motion';
 
 const CustomCursor = () => {
   const [isVisible, setIsVisible] = useState(false);
   const [imageError, setImageError] = useState(false);
-  const rafId = useRef(null);
-
-  const cursorX = useSpring(-100, { stiffness: 500, damping: 35, mass: 0.4 });
-  const cursorY = useSpring(-100, { stiffness: 500, damping: 35, mass: 0.4 });
+  const cursorRef = useRef(null);
 
   useEffect(() => {
+    // 1. Detectar si es móvil o táctil para no activar el cursor
     const isTouch = window.matchMedia('(pointer: coarse)').matches;
     if (isTouch || window.innerWidth < 768) return;
 
     setIsVisible(true);
 
     const moveCursor = (e) => {
-      if (rafId.current) return;
-      rafId.current = requestAnimationFrame(() => {
-        cursorX.set(e.clientX);
-        cursorY.set(e.clientY);
-        rafId.current = null;
-      });
+      if (cursorRef.current) {
+        // Usamos translate3d para forzar la aceleración por hardware (GPU)
+        // Esto es mucho más rápido que usar estados de React o Springs
+        cursorRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+      }
     };
 
     window.addEventListener('mousemove', moveCursor, { passive: true });
+    
     return () => {
       window.removeEventListener('mousemove', moveCursor);
-      if (rafId.current) cancelAnimationFrame(rafId.current);
     };
-  }, [cursorX, cursorY]);
+  }, []);
 
-  // Si hubo error de imagen o es móvil, restauramos cursor normal
+  // Si no es visible o hay error de imagen, restauramos cursor normal
   if (!isVisible || imageError) {
-    return (
-      <style>{`* { cursor: auto !important; }`}</style>
-    );
+    return <style>{`* { cursor: auto !important; }`}</style>;
   }
 
   return (
@@ -44,40 +38,38 @@ const CustomCursor = () => {
         {`
           @media (min-width: 769px) {
             * { cursor: none !important; }
-            button, a, select, input, [role="button"] { 
+            /* Aseguramos que los elementos interactivos tampoco muestren el cursor nativo */
+            button, a, select, input, [role="button"], .cursor-pointer { 
               cursor: none !important; 
             }
           }
         `}
       </style>
 
-      <motion.div
-        className="fixed top-0 left-0 pointer-events-none"
+      <div
+        ref={cursorRef}
+        className="fixed top-0 left-0 pointer-events-none transition-opacity duration-300"
         style={{
-          x: cursorX,
-          y: cursorY,
           zIndex: 9999999,
           width: '32px',
           height: '32px',
-          marginLeft: '-16px',
+          marginLeft: '-16px', // Centramos la imagen en la punta del mouse
           marginTop: '-16px',
           backgroundImage: "url('/cursor-gold.png')",
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
           imageRendering: 'pixelated',
-          willChange: 'transform'
+          willChange: 'transform', // Prepara a la GPU para el movimiento
+          backfaceVisibility: 'hidden'
         }}
       >
-        {/* Invisible img para detectar si la ruta realmente existe */}
+        {/* Detector de error de imagen */}
         <img 
           src="/cursor-gold.png" 
           className="hidden" 
-          onError={() => {
-            console.error("Cursor image not found in /public/cursor-gold.png");
-            setImageError(true);
-          }} 
+          onError={() => setImageError(true)} 
         />
-      </motion.div>
+      </div>
     </>
   );
 };

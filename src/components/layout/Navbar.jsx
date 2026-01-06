@@ -6,32 +6,41 @@ import YouTube from 'react-youtube';
 const Navbar = ({ onOpenCart, isDucking }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const playlist = ["EUPBImVoRgI", "M9XbJxKSTlk", "nwWm3om-gSw"];
   const [currentTrack, setCurrentTrack] = useState(0);
   const playerRef = useRef(null);
 
-  useEffect(() => {
-    const handleResize = () => { if (window.innerWidth >= 1024) setIsMenuOpen(false); };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  const playlist = ["EUPBImVoRgI", "M9XbJxKSTlk", "nwWm3om-gSw"];
 
+  // SINCRONIZACIÓN REAL DEL REPRODUCTOR
   useEffect(() => {
-    if (playerRef.current) {
-      if (isDucking) playerRef.current.mute();
-      else if (isPlaying) {
+    if (!playerRef.current) return;
+
+    try {
+      if (isDucking) {
+        playerRef.current.mute();
+      } else {
         playerRef.current.unMute();
         playerRef.current.setVolume(35);
+        
+        // Sincronizar estado visual con el reproductor real
+        if (isPlaying) {
+          playerRef.current.playVideo();
+        } else {
+          playerRef.current.pauseVideo();
+        }
       }
+    } catch (error) {
+      console.warn("YouTube Player not ready yet");
     }
   }, [isDucking, isPlaying]);
 
   const onReady = (event) => {
     playerRef.current = event.target;
+    playerRef.current.setVolume(35);
+    
+    // Política de Navegador: Esperar interacción para el primer Play
     const enableAudio = () => {
       if (playerRef.current) {
-        playerRef.current.unMute();
-        playerRef.current.setVolume(35);
         playerRef.current.playVideo();
         setIsPlaying(true);
       }
@@ -40,10 +49,15 @@ const Navbar = ({ onOpenCart, isDucking }) => {
     ["click", "touchstart"].forEach(ev => window.addEventListener(ev, enableAudio));
   };
 
+  const togglePlay = () => {
+    if (!playerRef.current) return;
+    setIsPlaying(!isPlaying);
+  };
+
   return (
     <nav className="w-full bg-[#FF5F00] border-b-[3px] md:border-b-4 border-black sticky top-0 z-[100] shadow-[0_4px_0_0_#000]">
       
-      {/* 1. TICKER ANIMADO (RESTAURADO Y OPTIMIZADO) */}
+      {/* 1. TICKER ANIMADO */}
       <div className="bg-black text-white py-1.5 overflow-hidden border-b border-white/20">
         <motion.div 
           className="flex whitespace-nowrap"
@@ -59,13 +73,24 @@ const Navbar = ({ onOpenCart, isDucking }) => {
         </motion.div>
       </div>
 
-      {/* REPRODUCTOR OCULTO */}
-      <div className="absolute w-0 h-0 opacity-0 pointer-events-none">
+      {/* REPRODUCTOR OCULTO (Corregido ID y State) */}
+      <div className="absolute w-0 h-0 opacity-0 pointer-events-none overflow-hidden">
         <YouTube
           videoId={playlist[currentTrack]}
-          opts={{ playerVars: { autoplay: 1, controls: 0, modestbranding: 1 } }}
+          opts={{ 
+            playerVars: { 
+              autoplay: 1, 
+              controls: 0, 
+              modestbranding: 1,
+              origin: window.location.origin 
+            } 
+          }}
           onReady={onReady}
-          onStateChange={(e) => e.data === 0 && setCurrentTrack(p => (p + 1) % playlist.length)}
+          onStateChange={(e) => {
+            // Si el video termina (0), pasar al siguiente
+            if (e.data === 0) setCurrentTrack(p => (p + 1) % playlist.length);
+          }}
+          onError={() => setCurrentTrack(p => (p + 1) % playlist.length)}
         />
       </div>
 
@@ -89,15 +114,17 @@ const Navbar = ({ onOpenCart, isDucking }) => {
         {/* DERECHA: CONTROLES */}
         <div className="flex items-center gap-2 md:gap-6">
           
-          {/* REPRODUCTOR DINÁMICO (Compacto en móvil) */}
           <div className="flex items-center bg-black/10 rounded-full md:rounded-lg p-1 gap-1">
-            <button onClick={() => setCurrentTrack(p => (p - 1 + playlist.length) % playlist.length)} className="p-1 hover:scale-110">
+            <button 
+              onClick={() => setCurrentTrack(p => (p - 1 + playlist.length) % playlist.length)} 
+              className="p-1 hover:scale-110 active:scale-90 transition-transform"
+            >
               <SkipBack size={14} className="md:w-4 md:h-4 text-black" />
             </button>
 
             <button 
-              onClick={() => setIsPlaying(!isPlaying)}
-              className={`flex items-center gap-2 px-2 md:px-4 py-1 border-[2px] border-black font-black text-[9px] md:text-[10px] shadow-[2px_2px_0_0_#000] transition-all ${
+              onClick={togglePlay}
+              className={`flex items-center gap-2 px-2 md:px-4 py-1 border-[2px] border-black font-black text-[9px] md:text-[10px] shadow-[2px_2px_0_0_#000] transition-all active:translate-y-[2px] active:shadow-none ${
                 isPlaying ? 'bg-yellow-400' : 'bg-red-500 text-white'
               }`}
             >
@@ -105,7 +132,10 @@ const Navbar = ({ onOpenCart, isDucking }) => {
               <span className="hidden sm:inline">{isPlaying ? 'ON' : 'OFF'}</span>
             </button>
 
-            <button onClick={() => setCurrentTrack(p => (p + 1) % playlist.length)} className="p-1 hover:scale-110">
+            <button 
+              onClick={() => setCurrentTrack(p => (p + 1) % playlist.length)} 
+              className="p-1 hover:scale-110 active:scale-90 transition-transform"
+            >
               <SkipForward size={14} className="md:w-4 md:h-4 text-black" />
             </button>
           </div>
@@ -132,7 +162,7 @@ const Navbar = ({ onOpenCart, isDucking }) => {
         </div>
       </div>
 
-      {/* MENÚ MÓVIL FULLSCREEN */}
+      {/* MENÚ MÓVIL */}
       <AnimatePresence>
         {isMenuOpen && (
           <motion.div 
