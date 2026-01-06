@@ -3,54 +3,64 @@ import YouTube from 'react-youtube';
 
 const AudioPlayer = ({ isMuted }) => {
   const playerRef = useRef(null);
-  
-  // Lista de canciones (puedes añadir más IDs aquí)
+
   const playlist = ["EUPBImVoRgI", "M9XbJxKSTlk", "nwWm3om-gSw"];
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
 
   const onReady = (event) => {
     playerRef.current = event.target;
-    // Si no está muteado al cargar, intentamos reproducir
-    if (!isMuted) {
-      event.target.unMute();
-      event.target.playVideo();
-    } else {
+
+    if (isMuted) {
       event.target.mute();
+    } else {
+      event.target.unMute();
+      event.target.setVolume(40);
+      event.target.playVideo();
     }
   };
 
   const onStateChange = (event) => {
-    // Cuando la canción termina (Estado 0), pasamos a la siguiente
     if (event.data === 0) {
-      const nextIndex = (currentTrackIndex + 1) % playlist.length;
-      setCurrentTrackIndex(nextIndex);
+      setCurrentTrackIndex((i) => (i + 1) % playlist.length);
     }
   };
 
   useEffect(() => {
-    if (playerRef.current) {
-      if (isMuted) {
-        playerRef.current.mute();
-      } else {
-        playerRef.current.unMute();
-        playerRef.current.setVolume(40); // Volumen un poco más bajo para que sea ambiental
-        playerRef.current.playVideo();
-      }
+    if (!playerRef.current) return;
+
+    if (isMuted) {
+      playerRef.current.mute();
+    } else {
+      playerRef.current.unMute();
+      playerRef.current.setVolume(40);
+      playerRef.current.playVideo();
     }
   }, [isMuted]);
 
   return (
-    <div className="fixed top-0 left-0 w-0 h-0 overflow-hidden pointer-events-none opacity-0 invisible z-[-1]">
+    <div
+      aria-hidden
+      className="
+        absolute
+        w-px h-px
+        overflow-hidden
+        pointer-events-none
+        opacity-0
+        isolate
+        contain-layout
+      "
+    >
       <YouTube
         videoId={playlist[currentTrackIndex]}
         opts={{
-          width: '1',
-          height: '1',
+          width: 1,
+          height: 1,
           playerVars: {
             autoplay: 1,
             controls: 0,
             modestbranding: 1,
             iv_load_policy: 3,
+            playsinline: 1,
           },
         }}
         onReady={onReady}

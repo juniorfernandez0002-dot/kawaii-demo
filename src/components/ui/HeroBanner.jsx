@@ -15,98 +15,96 @@ const HeroBanner = () => {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  /* TEXTOS (NO TOCAR POSICIONES) */
-  const floatingTexts = useMemo(() => [
-    { text: "KAWAII", x: -220, y: -160, rotate: -15, color: "text-pink-500", delay: 0 },
-    { text: "MEOW!!", x: 240, y: -140, rotate: 20, color: "text-yellow-400", delay: 0.5 },
-    { text: "SHOP NOW", x: -280, y: 50, rotate: -10, color: "text-cyan-400", delay: 1 },
-    { text: "SALE!", x: 260, y: 30, rotate: 15, color: "text-[#FF5F00]", delay: 1.5 },
-    ...(!isMobile ? [
-      { text: "OISHI", x: 0, y: -200, rotate: 5, color: "text-purple-500", delay: 2 },
-      { text: "NYAN!", x: 0, y: 150, rotate: -5, color: "text-green-400", delay: 2.5 }
-    ] : [])
-  ], [isMobile]);
+  const arcTexts = useMemo(() => [
+    { text: "KAWAII", x: -280, y: -160, rotate: -25, color: "text-pink-500", size: "text-4xl md:text-7xl" },
+    { text: "OISHI", x: 0, y: -240, rotate: 0, color: "text-purple-500", size: "text-3xl md:text-6xl" },
+    { text: "MEOW!!", x: 280, y: -160, rotate: 25, color: "text-yellow-400", size: "text-4xl md:text-7xl" },
+    { text: "SHOP NOW", x: -320, y: 70, rotate: -15, color: "text-cyan-400", size: "text-2xl md:text-5xl" },
+    { text: "SALE!", x: 320, y: 70, rotate: 15, color: "text-[#FF5F00]", size: "text-5xl md:text-8xl" },
+    { text: "NYAN!", x: 0, y: 220, rotate: 0, color: "text-green-400", size: "text-3xl md:text-6xl" }
+  ], []);
 
   return (
-    <div className="relative w-full h-[600px] overflow-hidden border-b-8 border-[#FF5F00] flex items-center justify-center bg-black">
+    <div className="relative w-full h-[650px] md:h-[750px] overflow-hidden border-b-[10px] border-black flex items-center justify-center bg-black select-none">
 
-      {/* BACKGROUND */}
-      {!isMobile ? (
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="metadata"
-          className="absolute inset-0 w-full h-full object-cover opacity-40 pointer-events-none"
-        >
-          <source src={videoBg} type="video/mp4" />
-        </video>
-      ) : (
-        <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${mobileBg})` }}
-        />
-      )}
+      {/* 1. BACKGROUND */}
+      <div className="absolute inset-0 z-0">
+        {!isMobile ? (
+          <video autoPlay loop muted playsInline className="w-full h-full object-cover opacity-30 brightness-50">
+            <source src={videoBg} type="video/mp4" />
+          </video>
+        ) : (
+          <div className="w-full h-full bg-cover bg-center opacity-40" style={{ backgroundImage: `url(${mobileBg})` }} />
+        )}
+      </div>
 
-      {/* TEXTOS FLOTANTES (ORIGINALES) */}
+      {/* 2. AMOR (사랑 & 愛) - AJUSTE FINAL ABSOLUTO: -10px adicionales (Total -75px PC) */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-        {floatingTexts.map((item, i) => (
-          <motion.span
+        <span 
+          className="absolute translate-x-[-150px] md:translate-x-[-220px] translate-y-[-45px] md:translate-y-[-75px] 
+                     text-6xl md:text-9xl font-black text-pink-400 opacity-90 rotate-[-15deg]"
+          style={{ 
+            filter: 'drop-shadow(0 0 15px #ff69b4) drop-shadow(0 0 40px #ff1493)',
+            WebkitTextStroke: "2px white"
+          }}
+        >
+          사랑
+        </span>
+
+        <span 
+          className="absolute translate-x-[150px] md:translate-x-[220px] translate-y-[-45px] md:translate-y-[-75px] 
+                     text-6xl md:text-9xl font-black text-cyan-300 opacity-90 rotate-[15deg]"
+          style={{ 
+            filter: 'drop-shadow(0 0 15px #00ffff) drop-shadow(0 0 40px #00ced1)',
+            WebkitTextStroke: "2px white"
+          }}
+        >
+          愛
+        </span>
+      </div>
+
+      {/* 3. TEXTOS EN ARCO (Z-20) */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+        {arcTexts.map((item, i) => (
+          <span
             key={i}
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{
-              scale: [0, 1.05, 1, 0],
-              x: [0, item.x * (isMobile ? 0.5 : 1)],
-              y: [0, item.y * (isMobile ? 0.5 : 1)],
-              opacity: [0, 1, 1, 0],
-              rotate: item.rotate
+            className={`absolute font-[1000] ${item.size} italic uppercase ${item.color} 
+              drop-shadow-[4px_4px_0_#000] tracking-tighter whitespace-nowrap`}
+            style={{
+              transform: `translate(${item.x * (isMobile ? 0.45 : 1)}px, ${item.y * (isMobile ? 0.65 : 1)}px) rotate(${item.rotate}deg)`,
+              WebkitTextStroke: "1.5px black"
             }}
-            transition={{
-              duration: 2.6,
-              repeat: Infinity,
-              delay: item.delay,
-              ease: "easeOut"
-            }}
-            className={`absolute font-[1000] text-4xl md:text-7xl italic uppercase ${item.color}
-              drop-shadow-[4px_4px_0_#000] whitespace-nowrap transform-gpu`}
           >
             {item.text}
-          </motion.span>
+          </span>
         ))}
       </div>
 
-      {/* GATO + BOTONES */}
-      <div className="relative flex flex-col items-center z-20 w-full">
-
-        <motion.div
-          animate={{ y: [4, -4, 4] }}
-          transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
-          className="relative -mb-6 md:-mb-10"
-        >
-          <div className="absolute inset-0 bg-[#FF5F00] blur-[35px] opacity-50 rounded-full" />
+      {/* 4. GATO (Z-25: Detrás de botones) */}
+      <div className="relative flex flex-col items-center z-25 w-full mt-20">
+        <div className="relative -mb-12 md:-mb-20">
+          <div className="absolute inset-0 bg-[#FF5F00] blur-[80px] opacity-40 rounded-full scale-150" />
           <img
             src={catHappy}
             alt="Happy Cat"
-            className="w-32 md:w-52 relative z-10"
-            loading="lazy"
+            className="w-48 md:w-72 relative z-10 drop-shadow-[0_20px_40px_rgba(0,0,0,0.9)] filter contrast-125"
           />
-        </motion.div>
+        </div>
 
-        {/* BOTONES PEGADOS */}
-        <div className="relative z-20 flex flex-wrap justify-center gap-4 px-4">
+        {/* 5. BOTONES (Z-40: Encima del gato) */}
+        <div className="relative z-40 flex flex-col md:flex-row justify-center gap-6 px-4">
           <motion.button
-            whileHover={{ scale: 1.06 }}
-            whileTap={{ scale: 0.95 }}
-            className="bg-[#FF5F00] text-white font-[1000] text-xl md:text-4xl px-6 md:px-10 py-4 md:py-5 border-4 border-white shadow-[6px_6px_0_0_#000] uppercase italic"
+            whileHover={{ scale: 1.1, rotate: -2 }}
+            whileTap={{ scale: 0.9 }}
+            className="bg-[#FF5F00] text-white font-[1000] text-3xl md:text-6xl px-10 py-5 border-[6px] border-black shadow-[10px_10px_0_0_#000] uppercase italic tracking-tighter transition-colors hover:bg-[#ff7a2e]"
           >
             BUY NOW!
           </motion.button>
 
           <motion.button
-            whileHover={{ scale: 1.06 }}
-            whileTap={{ scale: 0.95 }}
-            className="bg-white text-black font-[1000] text-xl md:text-4xl px-6 md:px-10 py-4 md:py-5 border-4 border-[#FF5F00] shadow-[6px_6px_0_0_#000] uppercase italic"
+            whileHover={{ scale: 1.1, rotate: 2 }}
+            whileTap={{ scale: 0.9 }}
+            className="bg-white text-black font-[1000] text-3xl md:text-6xl px-10 py-5 border-[6px] border-black shadow-[10px_10px_0_0_#FF5F00] uppercase italic tracking-tighter transition-colors hover:text-[#FF5F00]"
           >
             K-POP!
           </motion.button>
