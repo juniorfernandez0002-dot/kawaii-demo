@@ -1,8 +1,8 @@
 export const productsData = [
   { 
     id: 1, 
-    name: "Samyang Buldak Ramen", 
-    price: 2.50, 
+    name: "Samyang Buldak Ramen Pack", 
+    price: 45.00, // Precio de pack de importación en Perú
     tag: "SPICY", 
     color: "bg-red-600", 
     category: "SNACKS", 
@@ -10,8 +10,8 @@ export const productsData = [
   },
   { 
     id: 2, 
-    name: "Pocky Strawberry", 
-    price: 3.99, 
+    name: "Pocky Strawberry Family Pack", 
+    price: 28.50, 
     tag: "KAWAII", 
     color: "bg-pink-400", 
     category: "SNACKS", 
@@ -19,8 +19,8 @@ export const productsData = [
   },
   { 
     id: 3, 
-    name: "Banana Milk Drink", 
-    price: 2.50, 
+    name: "Banana Milk Drink (Box 12u)", 
+    price: 85.00, // Caja completa importada
     tag: "DRINK", 
     color: "bg-yellow-300", 
     category: "BEBIDAS", 
@@ -28,8 +28,8 @@ export const productsData = [
   },
   { 
     id: 4, 
-    name: "Tomyam Kung Chips", 
-    price: 4.20, 
+    name: "Tomyam Kung Chips Premium", 
+    price: 22.90, 
     tag: "NEW", 
     color: "bg-orange-500", 
     category: "SNACKS", 
@@ -37,8 +37,8 @@ export const productsData = [
   },
   { 
     id: 5, 
-    name: "Hello Kitty Plush", 
-    price: 25.00, 
+    name: "Hello Kitty Plush Original", 
+    price: 120.00, // Peluche original de Sanrio
     tag: "BEST", 
     color: "bg-purple-500", 
     category: "PELUCHES", 
@@ -46,8 +46,8 @@ export const productsData = [
   },
   { 
     id: 6, 
-    name: "Milkita Candies", 
-    price: 1.99, 
+    name: "Milkita Candies Bag", 
+    price: 15.50, 
     tag: "SALE", 
     color: "bg-blue-500", 
     category: "SNACKS", 
