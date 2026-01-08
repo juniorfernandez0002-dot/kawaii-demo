@@ -15,7 +15,7 @@ const CustomCursor = () => {
     const moveCursor = (e) => {
       if (cursorRef.current) {
         // Usamos translate3d para forzar la aceleración por hardware (GPU)
-        // Esto es mucho más rápido que usar estados de React o Springs
+        // Mantenemos el z-index extremo para estar por encima de Navbar y CartDrawer
         cursorRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
       }
     };
@@ -48,9 +48,10 @@ const CustomCursor = () => {
 
       <div
         ref={cursorRef}
+        /* CAMBIO: zIndex elevado al máximo absoluto para estar por encima de todo el sistema */
         className="fixed top-0 left-0 pointer-events-none transition-opacity duration-300"
         style={{
-          zIndex: 9999999,
+          zIndex: 9999999, 
           width: '32px',
           height: '32px',
           marginLeft: '-16px', // Centramos la imagen en la punta del mouse
@@ -58,15 +59,17 @@ const CustomCursor = () => {
           backgroundImage: "url('/cursor-gold.png')",
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
-          imageRendering: 'pixelated',
-          willChange: 'transform', // Prepara a la GPU para el movimiento
-          backfaceVisibility: 'hidden'
+          imageRendering: 'pixelated', // Mantiene el estilo retro/limpio
+          willChange: 'transform', 
+          backfaceVisibility: 'hidden',
+          transformStyle: 'preserve-3d'
         }}
       >
         {/* Detector de error de imagen */}
         <img 
           src="/cursor-gold.png" 
           className="hidden" 
+          alt="cursor-check"
           onError={() => setImageError(true)} 
         />
       </div>
