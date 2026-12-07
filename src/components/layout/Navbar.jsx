@@ -1,27 +1,46 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ShoppingCart, Volume2, VolumeX, SkipForward, SkipBack, Menu, X, Star } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+  ShoppingCart,
+  SkipForward,
+  SkipBack,
+  Menu,
+  X,
+} from 'lucide-react';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import YouTube from 'react-youtube';
-import useCartStore from '../../store/useCartStore'; // Importación vital para la sincronización
+import useCartStore from '../../store/useCartStore';
+
+const PLAYLIST = ['EUPBImVoRgI', 'M9XbJxKSTlk', 'nwWm3om-gSw'];
+const WAVE_BAR_HEIGHTS = [4, 7, 5, 9, 12, 6, 10, 7, 13, 6, 8, 5];
 
 const Navbar = ({ onOpenCart, isDucking, onNavigate, currentPage }) => {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [playerMounted, setPlayerMounted] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [currentTrack, setCurrentTrack] = useState(0);
   const playerRef = useRef(null);
 
-  // LOGICA GLOBAL DEL CARRITO
-  // Obtenemos el estado del carrito desde el store central
-  const { cart } = useCartStore();
-  
-  // Calculamos el total de items sumando las cantidades de cada producto
+  const cart = useCartStore((state) => state.cart);
   const totalItems = cart.reduce((acc, item) => acc + (item.quantity || 1), 0);
-
-  const playlist = ["EUPBImVoRgI", "M9XbJxKSTlk", "nwWm3om-gSw"];
 
   const handleNavigation = (page) => {
     onNavigate(page);
     setIsMenuOpen(false);
+  };
+
+  const toggleAudio = () => {
+    if (!playerMounted) {
+      setPlayerMounted(true);
+    }
+    setIsPlaying((prev) => !prev);
+  };
+
+  const handleTrackStep = (direction) => {
+    if (!playerMounted) {
+      setPlayerMounted(true);
+      setIsPlaying(true);
+    }
+    setCurrentTrack((p) => (p + direction + PLAYLIST.length) % PLAYLIST.length);
   };
 
   useEffect(() => {
@@ -31,139 +50,274 @@ const Navbar = ({ onOpenCart, isDucking, onNavigate, currentPage }) => {
         playerRef.current.mute();
       } else {
         playerRef.current.unMute();
-        playerRef.current.setVolume(35);
+        playerRef.current.setVolume(32);
         if (isPlaying) playerRef.current.playVideo();
         else playerRef.current.pauseVideo();
       }
-    } catch (error) { console.warn("YouTube no listo"); }
+    } catch {
+      // Player aún inicializando
+    }
   }, [isDucking, isPlaying]);
 
   const onReady = (event) => {
     playerRef.current = event.target;
-    playerRef.current.setVolume(35);
+    playerRef.current.setVolume(32);
+    if (isPlaying && !isDucking) {
+      playerRef.current.playVideo();
+    }
   };
 
   return (
-    <nav className="w-full bg-[#FF5F00] border-b-4 border-black sticky top-0 z-[100] shadow-[0_4px_0_0_#000]">
-      {/* BARRA DE ANUNCIO SUPERIOR */}
-      <div className="bg-black text-white py-1.5 overflow-hidden border-b border-white/20">
-        <motion.div 
-          className="flex whitespace-nowrap" 
-          animate={{ x: ["0%", "-50%"] }} 
-          transition={{ ease: "linear", duration: 20, repeat: Infinity }}
+    <nav className="w-full sticky top-0 z-[100] bg-[#EEF1FC]/92 backdrop-blur-md border-b-[1.5px] border-[#B8C4F0] shadow-[0_4px_16px_rgba(30,34,53,0.06)]">
+      {/* REPRODUCTOR BGM (Lazy: solo monta iframe cuando usuario interactúa) */}
+      {playerMounted && (
+        <div className="hidden" aria-hidden="true">
+          <YouTube
+            videoId={PLAYLIST[currentTrack]}
+            opts={{ playerVars: { autoplay: 1, controls: 0 } }}
+            onReady={onReady}
+            onStateChange={(e) =>
+              e.data === 0 && setCurrentTrack((p) => (p + 1) % PLAYLIST.length)
+            }
+          />
+        </div>
+      )}
+
+      <div className="max-w-7xl mx-auto flex items-center justify-between px-4 md:px-6 py-2.5 gap-3">
+        {/* IZQUIERDA: LOGOTIPO GEOMÉTRICO LIMPIO */}
+        <button
+          type="button"
+          onClick={() => handleNavigation('inicio')}
+          className="bg-transparent border-0 p-0 shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
         >
-          {[...Array(8)].map((_, i) => (
-            <span key={i} className="flex items-center gap-4 mx-4 text-[10px] md:text-xs font-black uppercase italic tracking-widest">
-              <Star size={10} className="fill-yellow-400 text-yellow-400" />
-              🌈 MODO ERP ACTIVO 🌈 🔥 ENVÍOS GLOBALES 🔥 ✨ KAWAII SYSTEM ✨
-            </span>
-          ))}
-        </motion.div>
-      </div>
+          <span className="font-kawaii-bubbly text-[22px] sm:text-[26px] leading-none tracking-tight block select-none">
+            <span className="text-[#1E2235]">KAWAII</span>
+            <span className="text-[#FF5A26]">.SHOP</span>
+          </span>
+        </button>
 
-      {/* REPRODUCTOR OCULTO */}
-      <div className="hidden">
-        <YouTube 
-          videoId={playlist[currentTrack]} 
-          opts={{ playerVars: { autoplay: 1, controls: 0 }}} 
-          onReady={onReady} 
-          onStateChange={(e) => e.data === 0 && setCurrentTrack(p => (p + 1) % playlist.length)} 
-        />
-      </div>
-
-      <div className="max-w-7xl mx-auto flex items-center justify-between px-3 md:px-6 py-2 md:py-3">
-        {/* LADO IZQUIERDO: LOGO Y NAV */}
-        <div className="flex items-center gap-4">
-          <button 
-            onClick={() => handleNavigation('inicio')} 
-            className="bg-white border-[3px] border-black px-4 py-1 rotate-[-2deg] shadow-[4px_4px_0_0_#000] hover:rotate-0 transition-transform"
+        {/* CENTRO: NAVEGACIÓN LIMPIA + PÍLDORA LO MEJOR */}
+        <div className="hidden lg:flex items-center gap-5 xl:gap-7">
+          <button
+            type="button"
+            onClick={() => handleNavigation('inicio')}
+            className={`text-[13px] tracking-wide uppercase transition-colors cursor-pointer px-1 py-1 ${
+              currentPage === 'inicio'
+                ? 'font-extrabold text-[#1E2235] underline underline-offset-4 decoration-2 decoration-[#FF5A26]'
+                : 'font-bold text-[#2A3045] hover:text-[#FF5A26]'
+            }`}
           >
-            <h1 className="text-black font-[1000] text-xl md:text-2xl italic leading-none">KAWAII.SHOP</h1>
+            INICIO
           </button>
-          
-          <div className="hidden lg:flex items-center gap-2">
-            <button 
-              onClick={() => handleNavigation('inicio')} 
-              className={`border-2 border-black px-4 py-1 font-black text-xs transition-all shadow-[2px_2px_0_0_#000] active:translate-y-0.5 ${currentPage === 'inicio' ? 'bg-black text-white' : 'bg-white text-black hover:-translate-y-1'}`}
-            >
-              INICIO
-            </button>
-            <button 
-              onClick={() => handleNavigation('tienda')} 
-              className={`border-2 border-black px-4 py-1 font-black text-xs transition-all shadow-[2px_2px_0_0_#000] active:translate-y-0.5 ${currentPage === 'tienda' ? 'bg-black text-white' : 'bg-white text-black hover:-translate-y-1'}`}
-            >
-              TIENDA
-            </button>
-            <button 
-              onClick={() => handleNavigation('mejor')} 
-              className={`border-2 border-black px-4 py-1 font-black text-xs transition-all shadow-[2px_2px_0_0_#000] active:translate-y-0.5 ${currentPage === 'popular' ? 'bg-black text-white shadow-none translate-y-0.5' : 'bg-yellow-400 text-black hover:-translate-y-1'}`}
-            >
-              LO MEJOR
-            </button>
-          </div>
+
+          <button
+            type="button"
+            onClick={() => handleNavigation('tienda')}
+            className={`text-[13px] tracking-wide uppercase transition-colors cursor-pointer px-1 py-1 ${
+              currentPage === 'tienda'
+                ? 'font-extrabold text-[#1E2235] underline underline-offset-4 decoration-2 decoration-[#FF5A26]'
+                : 'font-bold text-[#2A3045] hover:text-[#FF5A26]'
+            }`}
+          >
+            TIENDA
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleNavigation('mejor')}
+            className={`rounded-full bg-[#FF5A26] hover:bg-[#EA4D1C] text-white px-5 py-1.5 text-[12px] font-extrabold uppercase tracking-wide transition-all cursor-pointer shadow-sm ${
+              currentPage === 'popular' ? 'ring-2 ring-[#1E2235]/20' : ''
+            }`}
+          >
+            LO MEJOR
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleNavigation('nosotros')}
+            className={`text-[13px] tracking-wide uppercase transition-colors cursor-pointer px-1 py-1 ${
+              currentPage === 'nosotros'
+                ? 'font-extrabold text-[#1E2235] underline underline-offset-4 decoration-2 decoration-[#FF5A26]'
+                : 'font-bold text-[#2A3045] hover:text-[#FF5A26]'
+            }`}
+          >
+            NOSOTROS
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleNavigation('contacto')}
+            className={`text-[13px] tracking-wide uppercase transition-colors cursor-pointer px-1 py-1 ${
+              currentPage === 'contacto'
+                ? 'font-extrabold text-[#1E2235] underline underline-offset-4 decoration-2 decoration-[#FF5A26]'
+                : 'font-bold text-[#2A3045] hover:text-[#FF5A26]'
+            }`}
+          >
+            CONTACTO
+          </button>
         </div>
 
-        {/* LADO DERECHO: CONTROLES MÚSICA Y CARRITO */}
-        <div className="flex items-center gap-2 md:gap-6">
-          {/* REPRODUCTOR */}
-          <div className="flex items-center bg-black/10 rounded-lg p-1 gap-1">
-            <button onClick={() => setCurrentTrack(p => (p - 1 + playlist.length) % playlist.length)} className="p-1 hover:scale-110">
-                <SkipBack size={14}/>
-            </button>
-            <button 
-                onClick={() => setIsPlaying(!isPlaying)} 
-                className={`flex items-center gap-2 px-3 py-1 border-2 border-black font-black text-[10px] shadow-[2px_2px_0_0_#000] ${isPlaying ? 'bg-yellow-400' : 'bg-red-500 text-white'}`}
+        {/* DERECHA: CÁPSULA BGM AZUL OSCURO + BOTÓN CARRITO SOLO ÍCONO + MENÚ MÓVIL */}
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          {/* Cápsula compacta BGM con punto coral, onda minimalista y controles */}
+          <div
+            className="flex items-center rounded-full bg-[#1E2235] px-3 py-1.5 gap-2 shadow-sm"
+            title="Radio BGM K-Pop / J-Pop"
+          >
+            <button
+              type="button"
+              onClick={toggleAudio}
+              aria-label={isPlaying ? 'Pausar música BGM' : 'Reproducir música BGM'}
+              className="flex items-center gap-2 cursor-pointer focus:outline-none"
             >
-              {isPlaying ? <Volume2 size={14} /> : <VolumeX size={14} />}
-              <span className="hidden sm:inline">{isPlaying ? 'ON' : 'OFF'}</span>
+              <span className="text-[11px] font-extrabold tracking-wider uppercase text-white">
+                BGM
+              </span>
+
+              <span
+                className={`w-2 h-2 rounded-full bg-[#FF5A26] ${
+                  isPlaying ? 'animate-pulse shadow-[0_0_8px_#FF5A26]' : 'opacity-80'
+                }`}
+              />
+
+              {/* Onda minimalista de audio */}
+              <span
+                aria-hidden="true"
+                className="hidden sm:flex items-center gap-[2px] h-3.5"
+              >
+                {WAVE_BAR_HEIGHTS.map((h, idx) => (
+                  <Motion.span
+                    key={idx}
+                    animate={
+                      isPlaying
+                        ? { height: [h * 0.55, Math.min(14, h * 1.15), h * 0.55] }
+                        : { height: h }
+                    }
+                    transition={
+                      isPlaying
+                        ? {
+                            duration: 0.75 + (idx % 4) * 0.14,
+                            repeat: Infinity,
+                            ease: 'easeInOut',
+                            delay: idx * 0.05,
+                          }
+                        : { duration: 0.2 }
+                    }
+                    className={`w-[2px] rounded-full ${
+                      idx === 8
+                        ? 'bg-white'
+                        : idx >= 7
+                          ? 'bg-white/70'
+                          : 'bg-[#FF5A26]/85'
+                    }`}
+                    style={{ height: h }}
+                  />
+                ))}
+              </span>
             </button>
-            <button onClick={() => setCurrentTrack(p => (p + 1) % playlist.length)} className="p-1 hover:scale-110">
-                <SkipForward size={14}/>
-            </button>
+
+            <div className="flex items-center gap-1 pl-0.5 border-l border-white/15">
+              <button
+                type="button"
+                onClick={() => handleTrackStep(-1)}
+                aria-label="Pista anterior"
+                className="p-0.5 text-[#FF7A52] hover:text-white transition-colors cursor-pointer"
+              >
+                <SkipBack size={12} fill="currentColor" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTrackStep(1)}
+                aria-label="Siguiente pista"
+                className="p-0.5 text-[#FF7A52] hover:text-white transition-colors cursor-pointer"
+              >
+                <SkipForward size={12} fill="currentColor" />
+              </button>
+            </div>
           </div>
 
-          {/* BOTÓN CARRITO CON CONTADOR GLOBAL */}
-          <button 
-            onClick={onOpenCart} 
-            className="relative bg-black p-2 border-2 border-white shadow-[3px_3px_0_0_#000] active:translate-y-1 active:shadow-none transition-all group"
+          {/* Botón del carrito coral (#FF5A26) estrictamente con ícono blanco y burbuja amarilla (#FFD600) */}
+          <button
+            type="button"
+            onClick={onOpenCart}
+            aria-label={`Abrir bolsa (${totalItems} productos)`}
+            className="relative rounded-xl bg-[#FF5A26] hover:bg-[#EA4D1C] p-2.5 text-white shadow-sm active:scale-95 transition-all cursor-pointer flex items-center justify-center"
           >
-            <ShoppingCart size={18} className="text-white" />
-            
+            <ShoppingCart size={18} strokeWidth={2.4} />
+
             <AnimatePresence>
               {totalItems > 0 && (
-                <motion.div 
-                  initial={{ scale: 0, opacity: 0, y: 10 }}
+                <Motion.span
+                  initial={{ scale: 0, opacity: 0, y: 4 }}
                   animate={{ scale: 1, opacity: 1, y: 0 }}
                   exit={{ scale: 0, opacity: 0 }}
-                  key={totalItems} // Esto hace que la burbuja salte cada vez que cambia el número
-                  className="absolute -top-3 -right-3 bg-yellow-400 text-black border-2 border-black text-[10px] font-black w-6 h-6 flex items-center justify-center shadow-[2px_2px_0_0_#000]"
+                  key={totalItems}
+                  className="absolute -top-1.5 -right-1.5 bg-[#FFD600] text-[#1E2235] rounded-full text-[10px] font-extrabold min-w-[19px] h-[19px] px-1 flex items-center justify-center shadow-sm tabular-nums"
                 >
                   {totalItems}
-                </motion.div>
+                </Motion.span>
               )}
             </AnimatePresence>
           </button>
 
-          {/* MENÚ MÓVIL BURGER */}
-          <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="lg:hidden p-2 bg-white border-2 border-black shadow-[2px_2px_0_0_#000]">
-            {isMenuOpen ? <X size={18} /> : <Menu size={18} />}
+          {/* Menú móvil limpio */}
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen((prev) => !prev)}
+            aria-label={isMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+            className="lg:hidden rounded-xl p-2 bg-white text-[#1E2235] border border-[#B8C4F0] shadow-sm cursor-pointer"
+          >
+            {isMenuOpen ? <X size={18} strokeWidth={2.4} /> : <Menu size={18} strokeWidth={2.4} />}
           </button>
         </div>
       </div>
 
-      {/* CORTINA MENÚ MÓVIL */}
+      {/* CORTINA MENÚ MÓVIL EDITORIAL LIMPIA */}
       <AnimatePresence>
         {isMenuOpen && (
-          <motion.div 
-            initial={{ x: '100%' }} 
-            animate={{ x: 0 }} 
-            exit={{ x: '100%' }} 
-            className="fixed inset-0 bg-[#FF5F00] z-[90] lg:hidden flex flex-col p-8 gap-6 border-l-4 border-black mt-[110px]"
+          <Motion.div
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+            className="fixed inset-x-0 bottom-0 top-[58px] bg-[#EEF1FC] z-[95] lg:hidden flex flex-col p-6 gap-4 border-t-[1.5px] border-[#B8C4F0]"
           >
-            <button onClick={() => handleNavigation('inicio')} className="text-black font-[1000] text-4xl text-left uppercase italic border-b-4 border-black pb-2">INICIO</button>
-            <button onClick={() => handleNavigation('tienda')} className="text-black font-[1000] text-4xl text-left uppercase italic border-b-4 border-black pb-2">TIENDA</button>
-            <button onClick={() => handleNavigation('mejor')} className="text-black font-[1000] text-4xl text-left uppercase italic border-b-4 border-black pb-2">LO MEJOR</button>
-          </motion.div>
+            <button
+              type="button"
+              onClick={() => handleNavigation('inicio')}
+              className="bg-white rounded-2xl border border-[#B8C4F0] px-5 py-4 text-[#1E2235] font-extrabold text-xl text-left uppercase shadow-sm"
+            >
+              INICIO
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigation('tienda')}
+              className="bg-white rounded-2xl border border-[#B8C4F0] px-5 py-4 text-[#1E2235] font-extrabold text-xl text-left uppercase shadow-sm"
+            >
+              TIENDA
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigation('mejor')}
+              className="bg-[#FF5A26] rounded-2xl px-5 py-4 text-white font-extrabold text-xl text-left uppercase shadow-sm"
+            >
+              LO MEJOR ★
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigation('nosotros')}
+              className="bg-white rounded-2xl border border-[#B8C4F0] px-5 py-4 text-[#1E2235] font-extrabold text-xl text-left uppercase shadow-sm"
+            >
+              NOSOTROS
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigation('contacto')}
+              className="bg-white rounded-2xl border border-[#B8C4F0] px-5 py-4 text-[#1E2235] font-extrabold text-xl text-left uppercase shadow-sm"
+            >
+              CONTACTO
+            </button>
+          </Motion.div>
         )}
       </AnimatePresence>
     </nav>

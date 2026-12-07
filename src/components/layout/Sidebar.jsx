@@ -1,103 +1,102 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
+import { ChevronLeft, ChevronRight, Sparkles, Flame, Crown } from 'lucide-react';
+import nyanBadge from '../../assets/images/nyancat-badge.webp';
 
-const Sidebar = ({ isCartOpen }) => {
-  const [isVisible, setIsVisible] = useState(true);
+const Sidebar = ({ isCartOpen, onSelectVip, onOpenBest, onSelectKpop, forceShow = false }) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isScrolledPastHero, setIsScrolledPastHero] = useState(false);
 
-  const luckyItems = [
-    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExNHJueHpxeHpxeHpxeHpxeHpxeHpxeHpxeHpxeHpxeHpxeHpxeHpx/374pcIB5lepHO/giphy.gif",
-  ];
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolledPastHero(window.scrollY > 140);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  if (isCartOpen || (!forceShow && !isScrolledPastHero)) return null;
+
+  const runAction = (action) => {
+    action?.();
+    setIsExpanded(false);
+  };
 
   return (
-    <div className={`
-      fixed z-[100] 
-      bottom-0 md:bottom-auto 
-      md:top-32 md:right-0 
-      w-full md:w-auto 
-      pointer-events-none
-      transition-all duration-500 ease-in-out
-      ${isCartOpen 
-        ? 'translate-y-full md:translate-y-0 md:translate-x-full md:opacity-0' 
-        : 'translate-y-0 opacity-100'}
-    `}>
-      
-      <div className="relative flex flex-row md:flex-col items-center md:items-end pointer-events-auto">
-        
-        {/* BOTÓN TOGGLE ÚNICAMENTE CON ICONO */}
-        <button
-          onClick={() => setIsVisible(!isVisible)}
-          className="
-            absolute -top-14 right-4 md:static
-            bg-black text-white p-3
-            border-4 border-black shadow-[4px_4px_0_0_#FF5F00]
-            hover:bg-[#FF5F00] transition-all
-            mb-2 flex items-center justify-center
-          "
-        >
-          {isVisible ? (
-            <ChevronRight size={28} strokeWidth={4} />
-          ) : (
-            <ChevronLeft size={28} strokeWidth={4} />
-          )}
-        </button>
+    <div className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-[120] pointer-events-none flex flex-col items-end gap-2">
+      <AnimatePresence>
+        {isExpanded && (
+          <Motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.94 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+            className="pointer-events-auto bg-black border-4 border-[#FF5F00] p-3.5 shadow-[8px_8px_0_0_#000] flex flex-col gap-2.5 w-48"
+          >
+            <div className="flex items-center gap-2.5 pb-2 border-b border-white/15">
+              <img
+                src={nyanBadge}
+                alt="Nyan Mascot"
+                className="w-11 h-11 bg-white border-2 border-white p-0.5 object-contain shrink-0"
+              />
+              <div>
+                <p className="text-[10px] font-black uppercase text-yellow-400 leading-none">
+                  ACCESO RÁPIDO
+                </p>
+                <p className="text-white font-[1000] text-xs italic uppercase mt-0.5">
+                  DROPS &amp; CLUB
+                </p>
+              </div>
+            </div>
 
-        {/* CONTENIDO DEL SIDEBAR */}
-        <AnimatePresence>
-          {isVisible && (
-            <motion.div
-              initial={{ x: 300, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: 300, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 250, damping: 25 }}
-              className="
-                flex flex-row md:flex-col 
-                items-stretch md:items-end 
-                justify-between md:justify-center 
-                gap-2 md:gap-4 
-                bg-black
-                p-3 md:p-6 
-                border-t-[8px] border-[#FF5F00] md:border-l-[8px] md:border-t-0
-                w-full md:w-auto
-                pb-6 md:pb-8
-              "
+            <button
+              type="button"
+              onClick={() => runAction(onSelectVip)}
+              className="w-full bg-yellow-400 text-black border-2 border-black py-2 px-3 font-[1000] text-xs uppercase italic shadow-[3px_3px_0_0_#FF5F00] hover:bg-white transition-colors flex items-center justify-between"
             >
-              <div className="flex items-center justify-center px-2 md:px-0">
-                <motion.img 
-                  animate={{ scale: [1, 1.05, 1] }} 
-                  transition={{ repeat: Infinity, duration: 3 }}
-                  src={luckyItems[0]} 
-                  className="w-16 h-16 md:w-28 md:h-28 border-4 border-white bg-white p-1 shadow-[6px_6px_0_0_#FF5F00]"
-                />
-              </div>
+              <span>VIP DROPS</span>
+              <Crown size={14} />
+            </button>
 
-              <div className="flex flex-row md:flex-col gap-3 md:gap-4 items-center flex-1 md:flex-none pr-2 md:pr-0">
-                {[
-                  { es: 'VIP' }, 
-                  { es: 'EVENTO' }, 
-                  { es: 'POPULAR' }
-                ].map((item, i) => (
-                  <motion.button
-                    key={i}
-                    whileHover={{ scale: 1.05, x: -5 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="
-                      flex-1 md:flex-none w-full md:w-36
-                      bg-yellow-400 border-4 border-black 
-                      font-[1000] text-black 
-                      py-4 italic shadow-[4px_4px_0_0_#FF5F00]
-                      text-[12px] md:text-[15px]
-                      hover:rotate-0 transition-all cursor-pointer uppercase
-                    "
-                  >
-                    {item.es}!!
-                  </motion.button>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+            <button
+              type="button"
+              onClick={() => runAction(onSelectKpop)}
+              className="w-full bg-[#00E5FF] text-black border-2 border-black py-2 px-3 font-[1000] text-xs uppercase italic shadow-[3px_3px_0_0_#FF5F00] hover:bg-white transition-colors flex items-center justify-between"
+            >
+              <span>K-POP ZONE</span>
+              <Sparkles size={14} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => runAction(onOpenBest)}
+              className="w-full bg-[#FF5F00] text-white border-2 border-black py-2 px-3 font-[1000] text-xs uppercase italic shadow-[3px_3px_0_0_#fff] hover:bg-yellow-400 hover:text-black transition-colors flex items-center justify-between"
+            >
+              <span>LO MEJOR ★</span>
+              <Flame size={14} />
+            </button>
+          </Motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* PÍLDORA LAUNCHER COMPACTA */}
+      <button
+        type="button"
+        onClick={() => setIsExpanded((v) => !v)}
+        aria-label={isExpanded ? 'Cerrar accesos rápidos' : 'Abrir accesos rápidos kawaii'}
+        className="pointer-events-auto flex items-center gap-2 bg-black text-white px-3 py-2 border-3 border-[#FF5F00] shadow-[4px_4px_0_0_#000] hover:bg-[#FF5F00] hover:border-black transition-colors"
+      >
+        <img
+          src={nyanBadge}
+          alt=""
+          className="w-6 h-6 object-contain bg-white rounded-sm p-0.5"
+        />
+        <span className="font-[1000] text-[11px] uppercase italic tracking-wide">
+          {isExpanded ? 'Cerrar' : 'VIP / Drops'}
+        </span>
+        {isExpanded ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+      </button>
     </div>
   );
 };

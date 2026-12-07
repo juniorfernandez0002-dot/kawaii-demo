@@ -1,109 +1,143 @@
 import React, { useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import arigatoSound from '../../assets/sonido/arigato-37624.mp3';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
+import toastPandaBunny from '../../assets/images/toast-panda-bunny.webp';
 
-const Notification = ({ message, isVisible, onClose, onPlaySound }) => {
-  const audioRef = useRef(null);
+const Notification = ({ message, isVisible, onClose, onPlaySound, onOpenCart }) => {
   const timerRef = useRef(null);
+  const callbacksRef = useRef({ onClose, onPlaySound });
 
-  // Inicializar audio solo una vez
   useEffect(() => {
-    audioRef.current = new Audio(arigatoSound);
+    callbacksRef.current = { onClose, onPlaySound };
+  }, [onClose, onPlaySound]);
+
+  useEffect(() => {
+    if (!isVisible) return undefined;
+
+    callbacksRef.current.onPlaySound?.(true);
+
+    timerRef.current = setTimeout(() => {
+      callbacksRef.current.onPlaySound?.(false);
+      callbacksRef.current.onClose?.();
+    }, 3600);
+
     return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
+      if (timerRef.current) clearTimeout(timerRef.current);
+      callbacksRef.current.onPlaySound?.(false);
     };
-  }, []);
-
-  useEffect(() => {
-    if (isVisible && audioRef.current) {
-      // 1. Sonido y Control de Volumen del Padre
-      if (onPlaySound) onPlaySound(true);
-      audioRef.current.currentTime = 0;
-      audioRef.current.play().catch(() => {});
-
-      // 2. Limpieza automática para evitar el bucle
-      timerRef.current = setTimeout(() => {
-        if (onPlaySound) onPlaySound(false);
-        onClose();
-      }, 3500);
-
-      return () => {
-        if (timerRef.current) clearTimeout(timerRef.current);
-        if (onPlaySound) onPlaySound(false);
-      };
-    }
-  }, [isVisible]); // Solo reacciona al cambio de visibilidad, no a las funciones
+  }, [isVisible, message]);
 
   return (
     <AnimatePresence>
       {isVisible && (
-        <motion.div
-          initial={{ y: -100, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ scale: 0.5, opacity: 0, filter: "blur(10px)" }}
-          className="fixed top-0 left-0 w-full md:top-20 md:left-auto md:right-10 md:w-[400px] z-[99999] pointer-events-none"
+        <Motion.div
+          role="status"
+          aria-live="polite"
+          initial={{ y: -80, opacity: 0, scale: 0.94 }}
+          animate={{ y: 0, opacity: 1, scale: 1 }}
+          exit={{ scale: 0.88, opacity: 0, y: -20 }}
+          transition={{ type: 'spring', stiffness: 340, damping: 24 }}
+          className="fixed top-20 left-3 right-5 md:top-22 md:left-auto md:right-10 md:w-[465px] z-[99999] pointer-events-none"
         >
-          {/* CONTENEDOR DE CAOS (Efecto de capas duplicadas) */}
-          <div className="relative p-4 md:p-0 pointer-events-auto">
-            
-            {/* Capa de fondo 1 (Cian Glitch) */}
-            <div className="absolute inset-0 bg-[#00F0FF] translate-x-1 translate-y-1 border-2 border-black md:hidden" />
-            
-            {/* CUERPO PRINCIPAL (Móvil: Barra / PC: Cuadrado) */}
-            <div className="relative bg-[#FF0055] border-[4px] border-black overflow-hidden shadow-[8px_8px_0_0_#000]">
-              
-              {/* Trama de fondo (Scanlines de TV vieja) */}
-              <div className="absolute inset-0 pointer-events-none opacity-30" 
-                style={{ backgroundImage: 'linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06))', backgroundSize: '100% 4px, 3px 100%' }} 
-              />
-
-              <div className="relative z-10 p-4 flex items-center justify-between md:flex-col md:items-start gap-4">
-                
-                {/* Lado Izquierdo / Arriba */}
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    <span className="bg-white text-black text-[9px] font-[1000] px-1 border border-black animate-pulse">
-                      LIVE_FEED
-                    </span>
-                    <span className="text-white font-black text-[10px] tracking-widest opacity-80 uppercase">
-                      Area_51_Stock
-                    </span>
-                  </div>
-                  <h2 className="text-white font-[1000] text-xl md:text-3xl italic uppercase leading-none tracking-tighter drop-shadow-[3px_3px_0_#000]">
-                    {message}
-                  </h2>
-                </div>
-
-                {/* Lado Derecho / Abajo */}
-                <div className="flex items-center gap-2 md:w-full md:justify-between border-l-2 md:border-l-0 md:border-t-2 border-black/20 pl-4 md:pl-0 md:pt-3">
-                  <div className="hidden md:flex gap-1">
-                    {[1,2,3,4].map(i => (
-                      <div key={i} className="w-2 h-2 bg-yellow-400 border border-black" />
-                    ))}
-                  </div>
-                  <div className="bg-black text-yellow-400 px-3 py-1 font-[1000] text-[10px] italic skew-x-[-10deg] border border-yellow-400">
-                    LIMITED_ACCESS
-                  </div>
-                </div>
-
-              </div>
-
-              {/* Decoraciones de Caos Estático */}
-              <div className="absolute -right-2 -bottom-2 text-6xl opacity-20 grayscale select-none">
-                🏮
-              </div>
-              <div className="absolute top-0 right-0 h-full w-1 bg-white/20" />
+          <div className="relative pointer-events-auto">
+            {/* STICKER SUPERIOR FLOTANTE SIMPLE */}
+            <div className="absolute -top-3.5 left-4 z-30 -rotate-6 bg-[#FEF3C7] border-[2.5px] border-white px-3 py-0.5 rounded-full shadow-[0_4px_12px_rgba(30,34,53,0.18)]">
+              <p className="text-[#1E2235] font-extrabold text-[10px] sm:text-[11px] tracking-wide uppercase whitespace-nowrap">
+                ¡LISTO!
+              </p>
             </div>
 
-            {/* Stickers que sobresalen (Solo PC para no saturar) */}
-            <div className="hidden md:block absolute -top-4 -left-4 bg-white border-4 border-black p-2 -rotate-12 shadow-[4px_4px_0_0_#000] z-20">
-               <p className="text-black font-[1000] text-xs">UWA! KAWAII!</p>
+            {/* PANDA BEBÉ CON CAPUCHA DE CONEJITO ROSA ABRAZANDO EL BORDE DERECHO */}
+            <img
+              src={toastPandaBunny}
+              alt="Panda kawaii con capucha de conejo"
+              className="w-20 sm:w-24 h-auto absolute -right-4 sm:-right-7 top-1/2 -translate-y-1/2 z-30 pointer-events-none select-none drop-shadow-[0_6px_12px_rgba(30,34,53,0.22)]"
+            />
+
+            {/* DESTELLOS Y CORAZONES SUTILES FLOTANTES */}
+            <span
+              aria-hidden="true"
+              className="hidden sm:block absolute -top-2 left-32 text-pink-300 text-xs pointer-events-none z-25 animate-pulse"
+            >
+              ✦
+            </span>
+            <span
+              aria-hidden="true"
+              className="hidden sm:block absolute -bottom-2 left-10 text-sky-200 text-xs pointer-events-none z-25"
+            >
+              ✦
+            </span>
+
+            {/* CUERPO NUBE 3D ALGODÓN DE AZÚCAR (#F7C5CE → #E4C6F5 → #C2E5F8) */}
+            <div className="relative">
+              {/* Lóbulos redondeados superiores/inferiores para silueta orgánica de nube */}
+              <div
+                aria-hidden="true"
+                className="flex justify-center items-end -mb-5 px-8 pointer-events-none relative z-0"
+              >
+                <span className="w-16 sm:w-20 h-9 rounded-full bg-[#F7C5CE]" />
+                <span className="w-20 sm:w-24 h-11 rounded-full bg-[#EEC5E3] -mx-3" />
+                <span className="w-20 sm:w-24 h-11 rounded-full bg-[#E4C6F5] -mx-3" />
+                <span className="w-16 sm:w-20 h-9 rounded-full bg-[#C2E5F8]" />
+              </div>
+
+              <div
+                className="relative z-10 rounded-full pl-5 pr-16 sm:pl-6 sm:pr-20 py-3.5 sm:py-4 border-[2px] border-white/85 overflow-hidden"
+                style={{
+                  background: 'linear-gradient(90deg, #F7C5CE 0%, #E4C6F5 52%, #C2E5F8 100%)',
+                  boxShadow:
+                    'inset 0 6px 14px rgba(255,255,255,0.75), inset 0 -6px 14px rgba(148,163,184,0.25), 0 14px 30px rgba(30,34,53,0.2)',
+                }}
+              >
+                {/* Brillo azucarado sutil */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 pointer-events-none opacity-45"
+                  style={{
+                    backgroundImage:
+                      'radial-gradient(rgba(255,255,255,0.9) 1px, transparent 1px), radial-gradient(rgba(255,255,255,0.65) 1px, transparent 1px)',
+                    backgroundSize: '18px 18px',
+                    backgroundPosition: '0 0, 9px 9px',
+                  }}
+                />
+
+                <div className="relative z-10 flex items-center justify-between gap-2.5 sm:gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span
+                        className="bg-[#F9A8D4] text-[#1E2235] text-[9px] sm:text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border border-white/90 uppercase tracking-wide shadow-[inset_0_2px_4px_rgba(255,255,255,0.55),0_2px_6px_rgba(244,114,182,0.3)]"
+                      >
+                        ✓ PRODUCTO AGREGADO
+                      </span>
+                    </div>
+
+                    <h2
+                      className="font-kawaii-bubbly text-white text-sm sm:text-[17px] uppercase leading-tight tracking-tight truncate"
+                      style={{
+                        WebkitTextStroke: '3px #8B5CF6',
+                        paintOrder: 'stroke fill',
+                        filter: 'drop-shadow(0 2px 4px rgba(109, 40, 217, 0.28))',
+                      }}
+                    >
+                      {message}
+                    </h2>
+                  </div>
+
+                  {/* BOTÓN PÍLDORA 3D CORAL "CARRITO" */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose?.();
+                      onOpenCart?.();
+                    }}
+                    className="shrink-0 rounded-full bg-gradient-to-b from-[#FF8F6B] to-[#FF5E3A] border-2 border-[#FFD2C4]/80 px-3.5 sm:px-4 py-1.5 sm:py-2 font-extrabold text-[10px] sm:text-xs text-[#FEF3C7] uppercase tracking-wide shadow-[0_4px_0_#D94826,0_6px_12px_rgba(225,29,72,0.28)] active:translate-y-0.5 active:shadow-[0_2px_0_#D94826] transition-all cursor-pointer hover:brightness-105"
+                  >
+                    CARRITO
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-        </motion.div>
+        </Motion.div>
       )}
     </AnimatePresence>
   );
